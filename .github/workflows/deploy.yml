@@ -1,0 +1,50 @@
+name: Deploy to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+  schedule:
+    # Refresh the live-nodes snapshot baked into the site (tracker has no CORS,
+    # so the browser reads this same-origin file instead of the API directly).
+    - cron: '*/30 * * * *'
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx vitest run
+      - run: npm run build
+      - name: Snapshot live nodes from the tracker
+        run: |
+          curl -sf --max-time 30 'https://mc.flatuslifir.is/api/nodes?limit=500&offset=0' \
+            | jq '{fetchedAt: (now | todate), nodes: .nodes}' > dist/live-nodes.json \
+            || echo '{"fetchedAt":null,"nodes":[]}' > dist/live-nodes.json
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
