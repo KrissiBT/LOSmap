@@ -60,7 +60,7 @@ export default function Toolbar() {
       </button>
       <button
         className={settings.liveNodesEnabled ? 'active' : ''}
-        title="Toggle live mesh nodes (mc.flatuslifir.is)"
+        title="Toggle live mesh nodes (mc.flatuslifir.is + map.brkme.sh)"
         onClick={() => {
           const enabled = !settings.liveNodesEnabled
           setSettings({ liveNodesEnabled: enabled })

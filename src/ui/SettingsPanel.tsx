@@ -49,7 +49,11 @@ function LiveNodesSection() {
     <>
       <h3>Live nodes</h3>
       <p className="muted small">
-        Nodes running in the Iceland mesh, from{' '}
+        Nodes running in the US mesh, from{' '}
+        <a href="https://map.brkme.sh" target="_blank" rel="noreferrer">
+          map.brkme.sh
+        </a>
+        , and the Iceland mesh, from{' '}
         <a href="https://mc.flatuslifir.is" target="_blank" rel="noreferrer">
           mc.flatuslifir.is
         </a>

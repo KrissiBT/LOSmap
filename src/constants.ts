@@ -57,6 +57,6 @@ export const LIVE_COLORS = {
 export const LIVE_STALE_MS = 24 * 60 * 60 * 1000
 
 export const MAP_START = {
-  center: [-21.7, 64.15] as [number, number],
-  zoom: 8.5,
+  center: [-72.54866987078748, 42.117044862275264] as [number, number],
+  zoom: 5,
 }

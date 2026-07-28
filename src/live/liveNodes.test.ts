@@ -42,6 +42,21 @@ describe('parseLiveNodes', () => {
     expect(parseLiveNodes({ nodes: [apiNode({ lon: -200 })] })).toHaveLength(0)
   })
 
+  it('skips the 0,0 unknown-position placeholder', () => {
+    expect(parseLiveNodes({ nodes: [apiNode({ lat: 0, lon: 0 })] })).toHaveLength(0)
+    // A single zero coordinate is still a real position.
+    expect(parseLiveNodes({ nodes: [apiNode({ lat: 0, lon: -21.9 })] })).toHaveLength(1)
+  })
+
+  it('tags nodes with the tracker source, letting a baked source win', () => {
+    const nodes = parseLiveNodes(
+      { nodes: [apiNode({}), apiNode({ public_key: 'b'.repeat(64), source: 'map.brkme.sh' })] },
+      'mc.flatuslifir.is',
+    )
+    expect(nodes[0].source).toBe('mc.flatuslifir.is')
+    expect(nodes[1].source).toBe('map.brkme.sh')
+  })
+
   it('dedupes by public key', () => {
     const nodes = parseLiveNodes({ nodes: [apiNode({}), apiNode({ name: 'Duplicate' })] })
     expect(nodes).toHaveLength(1)

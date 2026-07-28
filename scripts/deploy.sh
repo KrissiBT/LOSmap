@@ -7,11 +7,35 @@ cd "$(dirname "$0")/.."
 
 npm run build
 
-# Bake a fresh live-nodes snapshot (tracker has no CORS; the site serves this same-origin)
-curl -sf --max-time 30 'https://mc.flatuslifir.is/api/nodes?limit=500&offset=0' \
-  | python3 -c "import json,sys,datetime; d=json.load(sys.stdin); print(json.dumps({'fetchedAt': datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'), 'nodes': d['nodes']}))" \
-  > dist/live-nodes.json \
-  || echo '{"fetchedAt":null,"nodes":[]}' > dist/live-nodes.json
+# Bake a fresh live-nodes snapshot from every tracker (they send no CORS
+# headers; the site serves this same-origin). A tracker that is down just
+# drops out of the snapshot; each node is tagged with its source tracker.
+python3 - > dist/live-nodes.json <<'PY' || echo '{"fetchedAt":null,"nodes":[]}' > dist/live-nodes.json
+import json, datetime, urllib.request
+
+trackers = ["mc.flatuslifir.is", "map.brkme.sh"]
+nodes = []
+for label in trackers:
+    try:
+        offset = 0
+        while True:
+            url = f"https://{label}/api/nodes?limit=500&offset={offset}"
+            with urllib.request.urlopen(url, timeout=30) as r:
+                d = json.load(r)
+            page = d.get("nodes") or []
+            for n in page:
+                n["source"] = label
+            nodes.extend(page)
+            offset += 500
+            total = d.get("total")
+            if len(page) < 500 or not isinstance(total, int) or offset >= total:
+                break
+    except Exception as e:
+        print(f"warning: snapshot fetch failed for {label}: {e}", file=__import__("sys").stderr)
+
+now = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+print(json.dumps({"fetchedAt": now, "nodes": nodes}))
+PY
 touch dist/.nojekyll
 
 worktree=$(mktemp -d)

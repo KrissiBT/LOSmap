@@ -47,7 +47,7 @@ export default function LiveNodeCard({ node }: { node: LiveNode }) {
     <div className="node-editor">
       <div className="live-card-header">
         <span className={`live-role-badge ${node.role}`}>{ROLE_LABEL[node.role]}</span>
-        <span className="muted small">live from mc.flatuslifir.is</span>
+        <span className="muted small">live from {node.source || 'tracker'}</span>
       </div>
       <div className="field-row">
         <label>Name</label>

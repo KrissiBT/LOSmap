@@ -30,10 +30,15 @@ jobs:
       - run: npm ci
       - run: npx vitest run
       - run: npm run build
-      - name: Snapshot live nodes from the tracker
+      - name: Snapshot live nodes from the trackers
         run: |
-          curl -sf --max-time 30 'https://mc.flatuslifir.is/api/nodes?limit=500&offset=0' \
-            | jq '{fetchedAt: (now | todate), nodes: .nodes}' > dist/live-nodes.json \
+          {
+            for host in mc.flatuslifir.is map.brkme.sh; do
+              curl -sf --max-time 30 "https://$host/api/nodes?limit=2000&offset=0" \
+                | jq --arg src "$host" '.nodes // [] | map(. + {source: $src})' \
+                || echo '[]'
+            done
+          } | jq -s '{fetchedAt: (now | todate), nodes: add}' > dist/live-nodes.json \
             || echo '{"fetchedAt":null,"nodes":[]}' > dist/live-nodes.json
       - uses: actions/upload-pages-artifact@v3
         with:
